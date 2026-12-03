@@ -31,7 +31,14 @@ qontrol_explorer:
       - velocity
       - effort
     robot_command: position
-    reference_interface_name: velocity
+    arm_command_mode: position
+    joint_command_rate_hz: 200
+    joint_velocity_limits_rad_s: [0.55, 0.55, 0.55, 0.55, 0.55, 0.55, 0.55]
+    joint_tracking_gain_s_inv: 25.0
+    joint_tracking_max_correction_rad_s: 1.4
+    cartesian_command_timeout_ms: 100
+    qontrol_result_timeout_ms: 125
+    cyclic_udp_timeout_ms: 4
 
     # Velocity parameters
     command_max_linear_velocity: 0.05

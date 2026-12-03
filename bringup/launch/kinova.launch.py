@@ -11,13 +11,13 @@ def launch_manager_node(context, controller_config):
     if extra_params:
         parameters.append(extra_params)
 
-    return [Node(
-        package="cartesian_manager",
-        executable="cartesian_manager_node",
-        name="cartesian_manager",
-        output="screen",
+    manager_node = Node(
+        package='cartesian_manager',
+        executable='cartesian_manager_node',
+        name='cartesian_manager',
+        output='screen',
         parameters=parameters,
-    )]
+    )
 
 
 def generate_launch_description():

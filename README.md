@@ -173,6 +173,83 @@ source install/setup.bash
 ros2 launch cartesian_manager kinova.launch.py use_simulation:=false robot_ip:=192.168.1.10
 ```
 
+### Kinova Gen3 velocity profile
+
+The default Kinova launch uses joint position commands. Select the seven-axis
+velocity profile on launch or set `arm_command_mode: velocity` in
+`bringup/config/kinova_params.yaml`.
+
+```bash
+ros2 launch cartesian_manager kinova.launch.py use_simulation:=true arm_command_mode:=velocity
+ros2 launch cartesian_manager kinova.launch.py arm_command_mode:=velocity robot_ip:=192.168.1.10
+```
+
+The velocity profile runs ros2_control at 1,000 Hz. Qontrol adds its configured
+integer rate to a phase accumulator each cycle and calculates when the phase
+crosses 1,000. The last output is held between calculations, with immediate
+overrides for expired input and measured joint limits. Each valid calculation
+advances the result counter even when the vector is constant.
+
+Qontrol initializes the reference `q_ref` from the measured position
+`q_meas`. The solver uses `q_ref`. State and end-effector publications and the
+arrival check for joint targets use `q_meas`. At each cycle, integrate the
+previous held desired velocity as `q_ref += period * v_des_prev`, where
+`period` is the elapsed ros2_control interval in seconds. Clamp the increment
+at the URDF position limits if a cycle overruns.
+
+For each joint, let `L = min(configured_speed, URDF_speed)` in rad/s.
+For a position `q` and horizon `h`, the allowed velocity interval is
+`B(q,h) = [clamp((q_min-q)/h, -L, 0), clamp((q_max-q)/h, 0, L)]`.
+At a calculation, use `h = max(period, ceil(1000/rate)/1000)`.
+
+- The signed tracking error is `q_ref - q_meas`, reduced modulo one revolution
+  on the continuous axes represented by wide revolute limits in the Extender URDF.
+- Clamp `gain * error` to the correction cap, then to `B(q_meas,h)` to get `c`.
+- Scale the solver output by the largest common `alpha` in `[0,1]` such that
+  `v_des = alpha * v_solver` is in both measured and reference intervals, and
+  `v_sent = v_des + c` is in the measured interval. When a measured limit
+  prohibits the requested direction or saturation takes `alpha` to zero, the
+  desired vector stops advancing the reference. Between calculations, an
+  output that violates the measured bound cancels the held desired vector.
+- At neutral without a joint target, `v_des = 0`. The correction remains
+  active and is excluded from reference integration.
+
+The manager publishes a zero Cartesian command when no operator input is active.
+A joint target such as `home` can therefore run without an active joystick.
+Qontrol waits for a valid Cartesian stream before starting a target. If that
+stream expires, Qontrol cancels the target, stops the desired velocity and
+continues tracking the current joint reference. Request a cancelled target
+again to continue towards it.
+
+The Kortex driver opens TCP and UDP sessions, enters low-level servoing with
+zero velocities at the measured pose, and verifies all seven actuator modes.
+It uses one `BaseCyclic.Refresh` per cycle in low-level operation, with
+velocities converted to deg/s, the latest measured positions and the gripper.
+On stale Qontrol results, invalid feedback or UDP failure, velocity commands
+are locked out. The driver captures the first compatible pose after a valid
+zero-speed exchange and uses that fixed pose throughout the transition to
+POSITION. UDP exchanges continue while TCP requests and verifies actuator
+modes. Deactivation uses the same hold and then closes both sessions, reporting
+an unconfirmed hold if it cannot complete. Restart the profile to resume
+velocity control after a lockout.
+
+| Kinova parameter | Default |
+| --- | --- |
+| `arm_command_mode` | `position` |
+| `joint_command_rate_hz` | `200` Hz |
+| `joint_velocity_limits_rad_s` | `0.05` rad/s on each of the seven joints |
+| `joint_tracking_gain_s_inv` | `2.0` s⁻¹ |
+| `joint_tracking_max_correction_rad_s` | `0.02` rad/s |
+| `cartesian_command_timeout_ms` | `100` ms |
+| `qontrol_result_timeout_ms` | `125` ms |
+| `cyclic_udp_timeout_ms` | `2` ms |
+
+The Qontrol rate must be a whole number between 20 and 1,000 Hz. The result
+timeout must cover at least two of the longest nominal solve intervals. Relaunch
+ROS after changing a profile setting. The UDP timeout is a deadline for one
+exchange attempt. Check effective frequency and loop overruns on the target
+host.
+
 The Explorer-style bringup is:
 
 ```bash
