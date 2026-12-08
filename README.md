@@ -233,22 +233,28 @@ modes. Deactivation uses the same hold and then closes both sessions, reporting
 an unconfirmed hold if it cannot complete. Restart the profile to resume
 velocity control after a lockout.
 
-| Kinova parameter | Default |
+| Kinova parameter | Current value in `kinova_params.yaml` |
 | --- | --- |
 | `arm_command_mode` | `position` |
 | `joint_command_rate_hz` | `200` Hz |
-| `joint_velocity_limits_rad_s` | `0.05` rad/s on each of the seven joints |
-| `joint_tracking_gain_s_inv` | `2.0` s⁻¹ |
-| `joint_tracking_max_correction_rad_s` | `0.02` rad/s |
+| `joint_velocity_limits_rad_s` | `0.55` rad/s on each of the seven joints |
+| `joint_tracking_gain_s_inv` | `5.0` s⁻¹ |
+| `joint_tracking_max_correction_rad_s` | `1.4` rad/s |
 | `cartesian_command_timeout_ms` | `100` ms |
 | `qontrol_result_timeout_ms` | `125` ms |
-| `cyclic_udp_timeout_ms` | `2` ms |
+| `cyclic_udp_timeout_ms` | `4` ms |
 
 The Qontrol rate must be a whole number between 20 and 1,000 Hz. The result
 timeout must cover at least two of the longest nominal solve intervals. Relaunch
 ROS after changing a profile setting. The UDP timeout is a deadline for one
 exchange attempt. Check effective frequency and loop overruns on the target
 host.
+
+For live plots, subscribe to `/qontrol_controller/joint_reference` and
+`/joint_states` for the commanded reference and measured positions in radians.
+In the velocity profile, `/qontrol_controller/commands` contains the final
+joint velocities in rad/s at successful Qontrol calculations. The Qontrol
+README describes the topic types and sampling details.
 
 The Explorer-style bringup is:
 

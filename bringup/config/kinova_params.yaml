@@ -34,16 +34,16 @@ qontrol_explorer:
     arm_command_mode: position
     joint_command_rate_hz: 200
     joint_velocity_limits_rad_s: [0.55, 0.55, 0.55, 0.55, 0.55, 0.55, 0.55]
-    joint_tracking_gain_s_inv: 25.0
+    joint_tracking_gain_s_inv: 5.0
     joint_tracking_max_correction_rad_s: 1.4
     cartesian_command_timeout_ms: 100
     qontrol_result_timeout_ms: 125
     cyclic_udp_timeout_ms: 4
 
     # Velocity parameters
-    command_max_linear_velocity: 0.05
+    command_max_linear_velocity: 0.5
     topic_max_linear_velocity: /explorer_user_interfaces/rqt_armcontrol/max_linear_speed
-    command_max_angular_velocity: 0.2                                                         # command_max_angular_velocity = command_max_linear_velocity / characteristic_lenght    with characteristic_lenght (of the robot) = 0.5
+    command_max_angular_velocity: 0.5                                                        # command_max_angular_velocity = command_max_linear_velocity / characteristic_lenght    with characteristic_lenght (of the robot) = 0.5
     topic_max_angular_velocity: /explorer_user_interfaces/rqt_armcontrol/max_angular_speed
     input_topic_name: /cartesian_command
     regularisation_weight: 1e-4
